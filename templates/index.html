@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talbina Optimization</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="header animate-fade">
+        <h1>🍲 Find the Best Talbina Recipe</h1>
+    </div>
+
+    <div class="main-container">
+        <!-- Left Guide -->
+        <div class="side-panel left animate-slide">
+            <h2>📌 Input Guide</h2>
+
+            <div class="expand-item">💧 Water Quality: 0 - 100</div>
+            <div class="expand-content">Determines purity and mineral content of the water used for cooking.</div>
+
+            <div class="expand-item">🌾 Barley Quality: 0 - 100</div>
+            <div class="expand-content">Affects texture, thickness and nutrient absorption of Talbina.</div>
+
+            <div class="expand-item">🌡️ Temperature: 30 - 100°C</div>
+            <div class="expand-content">Controls breakdown of ingredients and final consistency.</div>
+
+            <div class="expand-item">⏲️ Time: 5 - 30 min</div>
+            <div class="expand-content">Longer time allows better softening, but may affect taste.</div>
+
+            <div class="expand-item">🍯 Sweetness: 1 - 10 (optional)</div>
+            <div class="expand-content">Custom level for honey/jaggery/sugar, affects flavor balance.</div>
+        </div>
+
+        <!-- Center Form -->
+        <div class="container animate-fade">
+            <h2>📌 Enter Talbina Parameters</h2>
+            <form id="inputForm">
+                <input type="number" id="water_quality" placeholder="Water Quality" required>
+                <input type="number" id="barley_quality" placeholder="Barley Quality" required>
+                <input type="number" id="cooking_temp" placeholder="Cooking Temp (°C)" required>
+                <input type="number" id="cooking_time" placeholder="Cooking Time (min)" required>
+                <input type="number" id="sweetness" placeholder="Sweetness (Optional)">
+                <button type="button" onclick="addToJson()">✅ Submit Set</button>
+            </form>
+
+            <div class="mode-switch">
+                <label class="mode-option quantum">
+                    <input type="radio" name="mode" value="quantum" checked>
+                    ⚛️ Quantum Mode (Fast)
+                </label>
+                <label class="mode-option classical">
+                    <input type="radio" name="mode" value="classical">
+                    🧠 Classical Mode (Slow)
+                </label>
+            </div>
+
+            <h2>📌 Dataset (JSON)</h2>
+            <textarea id="inputData" placeholder="JSON data will appear here..."></textarea>
+            <button onclick="fetchBestParams()">Find Best Parameters</button>
+
+            <div class="output-box">
+                <h2>Best Result:</h2>
+                <pre id="output">Waiting...</pre>
+            </div>
+        </div>
+
+        <!-- Right Instructions -->
+        <div class="side-panel right animate-slide">
+            <h2>📌 Instructions</h2>
+
+            <div class="expand-item">1️⃣ Enter values</div>
+            <div class="expand-content">Fill all the required fields like water quality, barley quality, etc.</div>
+
+            <div class="expand-item">2️⃣ Submit multiple sets</div>
+            <div class="expand-content">You can add multiple combinations before running the optimizer.</div>
+
+            <div class="expand-item">3️⃣ Choose Quantum or Classical</div>
+            <div class="expand-content">Quantum is faster (less accurate), Classical is slower but precise.</div>
+
+            <div class="expand-item">4️⃣ Click "Find Best Parameters"</div>
+            <div class="expand-content">Runs the optimization and shows the best recipe based on your inputs.</div>
+        </div>
+    </div>
+
+    <script>
+        let dataset = [];
+
+        function addToJson() {
+            const water = document.getElementById("water_quality").value;
+            const barley = document.getElementById("barley_quality").value;
+            const temp = document.getElementById("cooking_temp").value;
+            const time = document.getElementById("cooking_time").value;
+            const sweet = document.getElementById("sweetness").value;
+
+            if (!water || !barley || !temp || !time) {
+                alert("Please fill all required fields!");
+                return;
+            }
+
+            dataset.push({
+                "water_quality": parseInt(water),
+                "barley_quality": parseInt(barley),
+                "cooking_temp": parseInt(temp),
+                "cooking_time": parseInt(time),
+                "sweetness": sweet ? parseInt(sweet) : 5,
+            });
+
+            document.getElementById("inputData").value = JSON.stringify(dataset, null, 4);
+            document.getElementById("inputForm").reset();
+        }
+
+        function fetchBestParams() {
+            let mode = document.querySelector('input[name="mode"]:checked').value;
+            let data = document.getElementById("inputData").value;
+
+            try {
+                const parsed = JSON.parse(data);
+                document.getElementById("output").textContent = "⏳ Processing...";
+
+                const startTime = performance.now();
+
+                fetch("/find_best", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ data: parsed, mode: mode })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    const endTime = performance.now();
+                    const duration = ((endTime - startTime) / 1000).toFixed(2);
+                    let resultText = `Time taken: ${duration} seconds\n\n`;
+                    resultText += JSON.stringify(data, null, 4);
+                    document.getElementById("output").textContent = resultText;
+                })
+                .catch(err => {
+                    document.getElementById("output").textContent = "❌ Error: " + err.message;
+                });
+
+            } catch (e) {
+                document.getElementById("output").textContent = "❌ Invalid JSON!";
+            }
+        }
+
+        // 🔽 Expandable Item Script
+        document.querySelectorAll(".expand-item").forEach(item => {
+            item.addEventListener("click", () => {
+                item.classList.toggle("active");
+            });
+        });
+    </script>
+</body>
+</html>
